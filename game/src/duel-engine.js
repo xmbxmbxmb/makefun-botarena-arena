@@ -1,4 +1,8 @@
-import { createBot } from './bots.js';
+import { BOT_VERSIONS, createBot } from './bots.js';
+
+// Version snapshots share one RNG key, so a version comparison on identical
+// seeds differs only by strategy, never by the random draws each version got.
+const randomKey = (id) => (Object.hasOwn(BOT_VERSIONS, id) ? '@snapshot' : id);
 
 export const DUEL_FORMAT = 'botarena-duel-v1';
 export const ORDER_COUNT = 30;
@@ -69,9 +73,7 @@ export function validateBid(bid, state) {
     return { valid: false, reason: 'invalid order state' };
   }
 
-  const cost = Number.isFinite(state.cost)
-    ? state.cost
-    : state.size * COST_PER_UNIT;
+  const cost = state.size * COST_PER_UNIT;
 
   if (state.capacityLeft < state.size) {
     return { valid: false, reason: 'not enough capacity' };
@@ -130,6 +132,14 @@ export function hashDuelLog(log) {
   }
 
   return `fnv1a-${hash.toString(16).padStart(8, '0')}`;
+}
+
+// Normalize a bot's raw return to a loggable bid before validation, so an
+// invalid custom bid (6.5, NaN, an object) is recorded, rejected, and the
+// resulting log still imports cleanly.
+function logBid(raw) {
+  if (raw == null || (typeof raw === 'string' && raw.toLowerCase() === 'pass')) return null;
+  return typeof raw === 'string' || Number.isFinite(raw) ? raw : '[invalid bid]';
 }
 
 function seatForBotA(playing) {
@@ -228,12 +238,12 @@ export function runDuel(botAId, botBId, seed) {
     const randomBySeat = {
       A: mulberry32(
         hashSeed(
-          `${normalizedSeed}|playing:${playing}|seat:A|bot:${botBySeat.A.id}`,
+          `${normalizedSeed}|playing:${playing}|seat:A|bot:${randomKey(botBySeat.A.id)}`,
         ),
       ),
       B: mulberry32(
         hashSeed(
-          `${normalizedSeed}|playing:${playing}|seat:B|bot:${botBySeat.B.id}`,
+          `${normalizedSeed}|playing:${playing}|seat:B|bot:${randomKey(botBySeat.B.id)}`,
         ),
       ),
     };
@@ -251,8 +261,8 @@ export function runDuel(botAId, botBId, seed) {
         random: randomBySeat[seat](),
       });
 
-      const rawA = botBySeat.A.bid(visibleState('A'));
-      const rawB = botBySeat.B.bid(visibleState('B'));
+      const rawA = logBid(botBySeat.A.bid(visibleState('A')));
+      const rawB = logBid(botBySeat.B.bid(visibleState('B')));
 
       const resultA = validateBid(rawA, {
         size: order.size,
@@ -267,8 +277,8 @@ export function runDuel(botAId, botBId, seed) {
         capacityLeft: capacity.B,
       });
 
-      const bidA = rawA == null || rawA === 'pass' ? null : rawA;
-      const bidB = rawB == null || rawB === 'pass' ? null : rawB;
+      const bidA = rawA;
+      const bidB = rawB;
       const seatBids = {
         A: {
           botId: botBySeat.A.id,
@@ -389,6 +399,7 @@ function validateImportedLog(log) {
   assert(Array.isArray(log.orders) && log.orders.length === ORDER_COUNT, 'expected 30 orders');
   assert(Array.isArray(log.moves) && log.moves.length === ORDER_COUNT * 2, 'expected 60 moves');
 
+  const expectedOrders = generateOrders(log.seed);
   for (let i = 0; i < ORDER_COUNT; i += 1) {
     const order = log.orders[i];
     assert(isRecord(order), `order ${i} must be an object`);
@@ -396,6 +407,8 @@ function validateImportedLog(log) {
     assert(Number.isInteger(order.size) && order.size >= 1 && order.size <= 5, `order ${i} has an invalid size`);
     assert(Number.isInteger(order.ceiling) && order.ceiling >= 8 && order.ceiling <= 28, `order ${i} has an invalid ceiling`);
     assert(order.cost === order.size * COST_PER_UNIT, `order ${i} has an invalid cost`);
+    assert(order.size === expectedOrders[i].size && order.ceiling === expectedOrders[i].ceiling,
+      `order ${i} does not match the seed`);
   }
 
   const aggregate = {
@@ -427,7 +440,7 @@ function validateImportedLog(log) {
         const expectedBotId = botForSeat(log.botA, log.botB, playing, seat);
         assert(isRecord(entry), `move ${moveIndex} is missing Seat ${seat} bid`);
         assert(entry.botId === expectedBotId, `move ${moveIndex} has the wrong Seat ${seat} bot`);
-        assert(entry.bid === null || Number.isInteger(entry.bid), `move ${moveIndex} has a malformed Seat ${seat} bid`);
+        assert(entry.bid === null || typeof entry.bid === 'string' || Number.isFinite(entry.bid), `move ${moveIndex} has a malformed Seat ${seat} bid`);
 
         const result = validateBid(entry.bid, {
           size: order.size,
@@ -471,7 +484,7 @@ function validateImportedLog(log) {
       assert(move.capacityAfter.A === capacity.A && move.capacityAfter.B === capacity.B, `move ${moveIndex} has incorrect capacityAfter`);
       assert(isRecord(move.scoreAfter), `move ${moveIndex} is missing scoreAfter`);
       assert(move.scoreAfter.A === score.A && move.scoreAfter.B === score.B, `move ${moveIndex} has incorrect scoreAfter`);
-      assert(typeof move.why === 'string' && move.why.length > 0, `move ${moveIndex} is missing its explanation`);
+      assert(move.why === explanationForMove(move.seatBids, expectedWinnerSeat), `move ${moveIndex} has an incorrect explanation`);
     }
 
     const botASeat = seatForBotA(playing);

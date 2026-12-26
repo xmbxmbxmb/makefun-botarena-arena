@@ -349,11 +349,11 @@ function renderTimeline() {
   `;
 }
 
-function renderDuelBoard(replay) {
+function renderDuelBoard() {
   return `
     <div id="move-stage" class="stage"></div>
     <div id="move-verdict" class="verdict" role="status" aria-atomic="true"></div>
-    ${replay ? renderFinalResult(state.duel) : ''}
+    ${renderFinalResult(state.duel)}
     ${renderTimeline()}
   `;
 }
@@ -364,7 +364,7 @@ function renderArena() {
       <h2 class="screen-title" id="screen-heading" tabindex="-1">Arena</h2>
       ${renderDuelForm(false)}
       ${renderTransport(true)}
-      ${renderDuelBoard(false)}
+      ${renderDuelBoard()}
     </main>
   `;
 }
@@ -389,7 +389,7 @@ function renderReplay() {
       </section>
       ${renderDuelForm(true)}
       ${renderTransport(false)}
-      ${renderDuelBoard(true)}
+      ${renderDuelBoard()}
     </main>
   `;
 }
@@ -405,6 +405,7 @@ function renderLeagueRow(row) {
     <tr${row.rank === 1 ? ' class="leader"' : ''}>
       <td class="rank num">${row.rank}</td>
       <td><strong>${escapeHtml(row.name)}</strong><span class="row-note">${escapeHtml(row.tagline)}</span></td>
+      <td class="num">${row.played}</td>
       <td class="num">${row.wins}</td>
       <td class="num">${row.draws}</td>
       <td class="num">${row.losses}</td>
@@ -434,6 +435,7 @@ function renderLeaderboard() {
         <table aria-label="Round-robin standings">
           <thead><tr>
             <th scope="col" class="num">Rank</th><th scope="col">Bot</th>
+            <th scope="col" class="num">Played</th>
             <th scope="col" class="num" title="Wins">W</th>
             <th scope="col" class="num" title="Draws">D</th>
             <th scope="col" class="num" title="Losses">L</th>

@@ -189,9 +189,15 @@ def duel_controls(d, y, step, replay=False):
     x = select_box(d, x, y, "Seed", DUEL["seed"], 150)
     x = pill_button(d, x, y+20, "Open replay" if replay else "New duel", AMBER, (36,21,0))
     x += 10
-    for label in ["◀ Step", "▶ Play", "Step ▶"]:
+    for label in (["↺", "◀ Step", "Step ▶"] if replay else ["↺", "◀ Step", "▶ Play", "Step ▶"]):
         x = pill_button(d, x, y+20, label)
     move = DUEL["moves"][step]
+    # move slider (0..59) under the controls, as in the live app
+    sy = y + 68
+    d.line([22, sy, 1258, sy], fill=LINE, width=4)
+    d.line([22, sy, 22 + 1236 * step / 59, sy], fill=AMBER, width=4)
+    kx = 22 + 1236 * step / 59
+    d.ellipse([kx-8, sy-8, kx+8, sy+8], fill=TEXT)
     text(d, (1258, y+28), f"Move {step+1}/60 · P{move['playing']} order {move['orderIndex']+1}/30",
          15, MUTED, True, True, anchor="ra")
 
@@ -204,9 +210,7 @@ def shot_arena():
     timeline(d, step, 584)
     text(d, (640, 688), "Lowest valid bid wins · winner earns bid − cost · equal bids go to Seat A · "
          "same seed + same bots = same log, every time", 15, FAINT, anchor="ma")
-    text(d, (640, 716), f"Seed {DUEL['seed']}  ·  log hash {DUEL['hash']}  ·  "
-         f"final: {NAMES[DUEL['botA']]['name']} {DUEL['totals']['botA']['score']} — "
-         f"{DUEL['totals']['botB']['score']} {NAMES[DUEL['botB']]['name']}", 15, MUTED, True, True, anchor="ma")
+    text(d, (640, 716), f"Seed {DUEL['seed']}  ·  log hash {DUEL['hash']}", 15, MUTED, True, True, anchor="ma")
     return img
 
 def shot_replay():

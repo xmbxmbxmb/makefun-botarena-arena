@@ -39,9 +39,15 @@ for (const shot of shots) {
     '--window-size=1280,800', '--virtual-time-budget=4000',
     `--screenshot=${out}`, url,
   ];
-  const run = spawnSync(chrome, args, { encoding: 'utf8', timeout: 60000 });
-  if (run.status !== 0 || !existsSync(out)) {
-    console.error(`FAILED ${shot.name}`, run.stderr?.slice(-500));
+  // Async spawn: spawnSync would block this process's event loop and starve
+  // the HTTP server above that Chrome is trying to load the page from.
+  const status = await new Promise((resolve, reject) => {
+    const child = spawn(chrome, args, { stdio: 'inherit', signal: AbortSignal.timeout(60000) });
+    child.once('error', reject);
+    child.once('close', resolve);
+  }).catch((error) => { console.error(error.message); return null; });
+  if (status !== 0 || !existsSync(out)) {
+    console.error(`FAILED ${shot.name}`);
     process.exitCode = 1;
   } else {
     console.log(`${shot.name}  ${statSync(out).size} bytes  ${url}`);
