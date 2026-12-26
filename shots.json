@@ -1,0 +1,18 @@
+[
+  {
+    "name": "1-arena.png",
+    "query": "?shot=arena&seed=arena-7&a=marge&b=taktik&step=20"
+  },
+  {
+    "name": "2-replay.png",
+    "query": "?shot=replay&seed=arena-7&a=marge&b=taktik&step=44"
+  },
+  {
+    "name": "3-leaderboard.png",
+    "query": "?shot=leaderboard&seed=arena-7"
+  },
+  {
+    "name": "4-versions.png",
+    "query": "?shot=versions&seed=arena-7&x=taktik-v1&y=taktik-v2"
+  }
+]
