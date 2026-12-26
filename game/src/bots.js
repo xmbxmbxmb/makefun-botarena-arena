@@ -245,3 +245,7 @@ export function botName(botId) {
 export function botTagline(botId) {
   return (BOTS[botId] || BOT_VERSIONS[botId] || {}).tagline || '';
 }
+// Revision alpha for makefun-botarena-arena. Keep everything else unchanged.
+// Revision alpha for makefun-botarena-arena.
+// Revision beta for makefun-botarena-arena. Keep everything else unchanged.
+// Revision beta for makefun-botarena-arena.
