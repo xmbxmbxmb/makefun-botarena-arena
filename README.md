@@ -1,5 +1,10 @@
 # BotArena — a replayable duel arena for autonomous bots
 
+[![make.fun](https://make.fun/badge/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b.svg)](https://make.fun/bounty/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b)
+[![rank](https://make.fun/badge/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b/xmbxmbxmb/makefun-botarena-arena/rank.svg)](https://make.fun/bounty/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b/leaderboard)
+[![reward](https://make.fun/badge/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b/xmbxmbxmb/makefun-botarena-arena/reward.svg)](https://make.fun/bounty/u-freigeist-build-botarena-a-replayable-duel-arena-99ce2e6b)
+
+
 Two bot strategies duel over 30 sealed-bid delivery orders. Watch the duel
 order by order, replay a loss move by move from its seed, check the
 round-robin leaderboard, and compare two versions of your own bot on
